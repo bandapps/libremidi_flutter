@@ -807,8 +807,27 @@ final class LrmMidiIn extends ffi.Opaque {}
 
 final class LrmMidiOut extends ffi.Opaque {}
 
+/// =============================================================================
+/// Opaque handle types
+/// =============================================================================
 final class LrmObserver extends ffi.Opaque {}
 
+/// -----------------------------------------------------------------------------
+/// Asynchronous open
+/// -----------------------------------------------------------------------------
+///
+/// The *_async functions resolve the port immediately (NULL if it is unknown,
+/// see lrm_get_last_error) and open it on a native thread, which can take a
+/// while on Android. When the open has finished, a null message is posted to
+/// done_port. The result is held by the returned ticket: take it with
+/// lrm_open_ticket_take, read a failure reason with lrm_open_ticket_error, then
+/// release the ticket.
+///
+/// The ticket has two owners, the opening thread and the caller, and whoever
+/// releases it last closes a handle nobody took. A caller whose isolate ends
+/// mid-open therefore only has to release the ticket (e.g. from a
+/// NativeFinalizer) — the port is closed when the open finishes. The observer
+/// is not used after the *_async call returns.
 final class LrmOpenTicket extends ffi.Opaque {}
 
 final class LrmPortInfo extends ffi.Struct {
