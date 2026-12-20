@@ -66,15 +66,21 @@ MidiException _openFailure(String what, [String? reason]) {
 // An input stays reachable through its receive port while that port is open,
 // so an input still in use is never finalized.
 NativeFinalizer _finalizerFor(String symbol) => NativeFinalizer(
-    _dylib.lookup<NativeFunction<Void Function(Pointer<Void>)>>(symbol));
-final NativeFinalizer _observerFinalizer =
-    _finalizerFor('lrm_observer_free_deferred');
-final NativeFinalizer _inputFinalizer = _finalizerFor('lrm_midi_in_close_deferred');
-final NativeFinalizer _outputFinalizer =
-    _finalizerFor('lrm_midi_out_close_deferred');
+  _dylib.lookup<NativeFunction<Void Function(Pointer<Void>)>>(symbol),
+);
+final NativeFinalizer _observerFinalizer = _finalizerFor(
+  'lrm_observer_free_deferred',
+);
+final NativeFinalizer _inputFinalizer = _finalizerFor(
+  'lrm_midi_in_close_deferred',
+);
+final NativeFinalizer _outputFinalizer = _finalizerFor(
+  'lrm_midi_out_close_deferred',
+);
 
-final NativeFinalizer _ticketFinalizer =
-    _finalizerFor('lrm_open_ticket_release_deferred');
+final NativeFinalizer _ticketFinalizer = _finalizerFor(
+  'lrm_open_ticket_release_deferred',
+);
 
 /// The caller's share of a native asynchronous open (see `LrmOpenTicket` in
 /// the header). If the awaiting isolate ends before the open finishes, this
@@ -92,7 +98,8 @@ final class _OpenTicket implements Finalizable {
   /// releases the ticket. Call once, after the done message.
   (Pointer<Void>, String) finish() {
     final handle = _bindings.lrm_open_ticket_take(_ticket);
-    final error = _bindings.lrm_open_ticket_error(_ticket).cast<Utf8>().toDartString();
+    final error =
+        _bindings.lrm_open_ticket_error(_ticket).cast<Utf8>().toDartString();
     _ticketFinalizer.detach(this);
     _bindings.lrm_open_ticket_release(_ticket);
     return (handle, error);
@@ -106,8 +113,10 @@ Future<Pointer<Void>> _openAsync(
   Pointer<LrmOpenTicket> Function(int donePort) start,
 ) async {
   final done = Completer<void>();
-  final donePort =
-      RawReceivePort((_) => done.complete(), 'libremidi_flutter open');
+  final donePort = RawReceivePort(
+    (_) => done.complete(),
+    'libremidi_flutter open',
+  );
   final _OpenTicket ticket;
   try {
     final raw = start(donePort.sendPort.nativePort);
@@ -283,33 +292,33 @@ class MidiPort {
 
   /// Returns all port info as a Map (keys match libremidi naming).
   Map<String, dynamic> toMap() => {
-        'stable_id': stableId,
-        'effective_stable_id': effectiveStableId,
-        'port': portId,
-        'client': clientHandle,
-        'index': index,
-        'display_name': displayName,
-        'port_name': portName,
-        'device_name': deviceName,
-        'manufacturer': manufacturer,
-        'product': product,
-        'serial': serial,
-        'type': transportType.name,
-        'raw_transport_type': rawTransportType,
-        'is_input': isInput,
-        'is_virtual': isVirtual,
-      };
+    'stable_id': stableId,
+    'effective_stable_id': effectiveStableId,
+    'port': portId,
+    'client': clientHandle,
+    'index': index,
+    'display_name': displayName,
+    'port_name': portName,
+    'device_name': deviceName,
+    'manufacturer': manufacturer,
+    'product': product,
+    'serial': serial,
+    'type': transportType.name,
+    'raw_transport_type': rawTransportType,
+    'is_input': isInput,
+    'is_virtual': isVirtual,
+  };
 
   /// Serializes only the fields needed for fuzzy matching to a JSON-compatible
   /// map. Persist this to later restore a port with [findClosestPort].
   Map<String, String> toMatchJson() => {
-        'display_name': displayName,
-        'port_name': portName,
-        'device_name': deviceName,
-        'manufacturer': manufacturer,
-        'product': product,
-        'serial': serial,
-      };
+    'display_name': displayName,
+    'port_name': portName,
+    'device_name': deviceName,
+    'manufacturer': manufacturer,
+    'product': product,
+    'serial': serial,
+  };
 
   /// Reconstructs a [MidiPort] from a [toMatchJson] map for fuzzy matching.
   ///
@@ -368,10 +377,18 @@ class MidiPort {
   }
 
   @override
-  int get hashCode => portId != 0
-      ? Object.hash(portId, isInput)
-      : Object.hash(portName, displayName, deviceName, manufacturer, product,
-          serial, isInput);
+  int get hashCode =>
+      portId != 0
+          ? Object.hash(portId, isInput)
+          : Object.hash(
+            portName,
+            displayName,
+            deviceName,
+            manufacturer,
+            product,
+            serial,
+            isInput,
+          );
 }
 
 // =============================================================================
@@ -981,7 +998,11 @@ class MidiObserver implements Finalizable {
     final handle = await _openAsync(
       'Failed to open MIDI output',
       (donePort) => _bindings.lrm_midi_out_open_by_id_async(
-          _handle!, port.portId, _postCObject, donePort),
+        _handle!,
+        port.portId,
+        _postCObject,
+        donePort,
+      ),
     );
     return MidiOutput._adopt(handle.cast());
   }
@@ -1162,10 +1183,7 @@ class MidiMessageBuilder {
   }
 
   /// Program Change: status 0xC0 | channel, program. Two bytes, no data byte 2.
-  static Uint8List programChange({
-    required int channel,
-    required int program,
-  }) {
+  static Uint8List programChange({required int channel, required int program}) {
     RangeError.checkValueInInterval(channel, 0, 15, 'channel');
     RangeError.checkValueInInterval(program, 0, 127, 'program');
     return Uint8List.fromList([0xC0 | channel, program]);
@@ -1252,28 +1270,41 @@ class MidiMessageBuilder {
     final selectLsb = registered ? 100 : 98;
     final messages = <Uint8List>[
       controlChange(
-          channel: channel,
-          controller: selectMsb,
-          value: (parameter >> 7) & 0x7F),
+        channel: channel,
+        controller: selectMsb,
+        value: (parameter >> 7) & 0x7F,
+      ),
       controlChange(
-          channel: channel, controller: selectLsb, value: parameter & 0x7F),
+        channel: channel,
+        controller: selectLsb,
+        value: parameter & 0x7F,
+      ),
     ];
 
     if (fourteenBit) {
-      messages.add(controlChange(
-          channel: channel, controller: 6, value: (value >> 7) & 0x7F));
       messages.add(
-          controlChange(channel: channel, controller: 38, value: value & 0x7F));
+        controlChange(
+          channel: channel,
+          controller: 6,
+          value: (value >> 7) & 0x7F,
+        ),
+      );
+      messages.add(
+        controlChange(channel: channel, controller: 38, value: value & 0x7F),
+      );
     } else {
-      messages
-          .add(controlChange(channel: channel, controller: 6, value: value));
+      messages.add(
+        controlChange(channel: channel, controller: 6, value: value),
+      );
     }
 
     if (deselect) {
-      messages
-          .add(controlChange(channel: channel, controller: selectMsb, value: 127));
-      messages
-          .add(controlChange(channel: channel, controller: selectLsb, value: 127));
+      messages.add(
+        controlChange(channel: channel, controller: selectMsb, value: 127),
+      );
+      messages.add(
+        controlChange(channel: channel, controller: selectLsb, value: 127),
+      );
     }
     return messages;
   }
@@ -1296,20 +1327,29 @@ class MidiMessageBuilder {
     final selectLsb = registered ? 100 : 98;
     final messages = <Uint8List>[
       controlChange(
-          channel: channel,
-          controller: selectMsb,
-          value: (parameter >> 7) & 0x7F),
+        channel: channel,
+        controller: selectMsb,
+        value: (parameter >> 7) & 0x7F,
+      ),
       controlChange(
-          channel: channel, controller: selectLsb, value: parameter & 0x7F),
+        channel: channel,
+        controller: selectLsb,
+        value: parameter & 0x7F,
+      ),
       controlChange(
-          channel: channel, controller: increment ? 96 : 97, value: amount),
+        channel: channel,
+        controller: increment ? 96 : 97,
+        value: amount,
+      ),
     ];
 
     if (deselect) {
-      messages
-          .add(controlChange(channel: channel, controller: selectMsb, value: 127));
-      messages
-          .add(controlChange(channel: channel, controller: selectLsb, value: 127));
+      messages.add(
+        controlChange(channel: channel, controller: selectMsb, value: 127),
+      );
+      messages.add(
+        controlChange(channel: channel, controller: selectLsb, value: 127),
+      );
     }
     return messages;
   }
@@ -1405,32 +1445,40 @@ class MidiOutput implements Finalizable {
     required int channel,
     required int note,
     required int velocity,
-  }) =>
-      send(MidiMessageBuilder.noteOn(
-          channel: channel, note: note, velocity: velocity));
+  }) => send(
+    MidiMessageBuilder.noteOn(channel: channel, note: note, velocity: velocity),
+  );
 
   /// Sends a Note Off message.
   void sendNoteOff({
     required int channel,
     required int note,
     int velocity = 0,
-  }) =>
-      send(MidiMessageBuilder.noteOff(
-          channel: channel, note: note, velocity: velocity));
+  }) => send(
+    MidiMessageBuilder.noteOff(
+      channel: channel,
+      note: note,
+      velocity: velocity,
+    ),
+  );
 
   /// Sends a Control Change message.
   void sendControlChange({
     required int channel,
     required int controller,
     required int value,
-  }) =>
-      send(MidiMessageBuilder.controlChange(
-          channel: channel, controller: controller, value: value));
+  }) => send(
+    MidiMessageBuilder.controlChange(
+      channel: channel,
+      controller: controller,
+      value: value,
+    ),
+  );
 
   /// Sends a Program Change message.
-  void sendProgramChange({required int channel, required int program}) =>
-      send(MidiMessageBuilder.programChange(
-          channel: channel, program: program));
+  void sendProgramChange({required int channel, required int program}) => send(
+    MidiMessageBuilder.programChange(channel: channel, program: program),
+  );
 
   /// Sends a Pitch Bend message.
   /// Value is 14-bit (0-16383), center is 8192.
@@ -1446,9 +1494,13 @@ class MidiOutput implements Finalizable {
     required int channel,
     required int bank,
     required int program,
-  }) =>
-      _sendAll(MidiMessageBuilder.bankSelect(
-          channel: channel, bank: bank, program: program));
+  }) => _sendAll(
+    MidiMessageBuilder.bankSelect(
+      channel: channel,
+      bank: bank,
+      program: program,
+    ),
+  );
 
   /// Sends a Registered Parameter Number (RPN) value.
   ///
@@ -1465,15 +1517,16 @@ class MidiOutput implements Finalizable {
     required int value,
     bool fourteenBit = true,
     bool deselect = true,
-  }) =>
-      _sendAll(MidiMessageBuilder.parameterNumber(
-        channel: channel,
-        parameter: parameter,
-        value: value,
-        registered: true,
-        fourteenBit: fourteenBit,
-        deselect: deselect,
-      ));
+  }) => _sendAll(
+    MidiMessageBuilder.parameterNumber(
+      channel: channel,
+      parameter: parameter,
+      value: value,
+      registered: true,
+      fourteenBit: fourteenBit,
+      deselect: deselect,
+    ),
+  );
 
   /// Sends a Data Increment for a Registered Parameter Number (RPN).
   ///
@@ -1485,15 +1538,16 @@ class MidiOutput implements Finalizable {
     required int parameter,
     int amount = 1,
     bool deselect = true,
-  }) =>
-      _sendAll(MidiMessageBuilder.parameterNumberRelative(
-        channel: channel,
-        parameter: parameter,
-        registered: true,
-        increment: true,
-        amount: amount,
-        deselect: deselect,
-      ));
+  }) => _sendAll(
+    MidiMessageBuilder.parameterNumberRelative(
+      channel: channel,
+      parameter: parameter,
+      registered: true,
+      increment: true,
+      amount: amount,
+      deselect: deselect,
+    ),
+  );
 
   /// Sends a Data Decrement for a Registered Parameter Number (RPN).
   ///
@@ -1505,15 +1559,16 @@ class MidiOutput implements Finalizable {
     required int parameter,
     int amount = 1,
     bool deselect = true,
-  }) =>
-      _sendAll(MidiMessageBuilder.parameterNumberRelative(
-        channel: channel,
-        parameter: parameter,
-        registered: true,
-        increment: false,
-        amount: amount,
-        deselect: deselect,
-      ));
+  }) => _sendAll(
+    MidiMessageBuilder.parameterNumberRelative(
+      channel: channel,
+      parameter: parameter,
+      registered: true,
+      increment: false,
+      amount: amount,
+      deselect: deselect,
+    ),
+  );
 
   /// Sends a Non-Registered Parameter Number (NRPN) value.
   ///
@@ -1530,15 +1585,16 @@ class MidiOutput implements Finalizable {
     required int value,
     bool fourteenBit = true,
     bool deselect = true,
-  }) =>
-      _sendAll(MidiMessageBuilder.parameterNumber(
-        channel: channel,
-        parameter: parameter,
-        value: value,
-        registered: false,
-        fourteenBit: fourteenBit,
-        deselect: deselect,
-      ));
+  }) => _sendAll(
+    MidiMessageBuilder.parameterNumber(
+      channel: channel,
+      parameter: parameter,
+      value: value,
+      registered: false,
+      fourteenBit: fourteenBit,
+      deselect: deselect,
+    ),
+  );
 
   /// Sends a Data Increment for a Non-Registered Parameter Number (NRPN).
   ///
@@ -1550,15 +1606,16 @@ class MidiOutput implements Finalizable {
     required int parameter,
     int amount = 1,
     bool deselect = true,
-  }) =>
-      _sendAll(MidiMessageBuilder.parameterNumberRelative(
-        channel: channel,
-        parameter: parameter,
-        registered: false,
-        increment: true,
-        amount: amount,
-        deselect: deselect,
-      ));
+  }) => _sendAll(
+    MidiMessageBuilder.parameterNumberRelative(
+      channel: channel,
+      parameter: parameter,
+      registered: false,
+      increment: true,
+      amount: amount,
+      deselect: deselect,
+    ),
+  );
 
   /// Sends a Data Decrement for a Non-Registered Parameter Number (NRPN).
   ///
@@ -1570,15 +1627,16 @@ class MidiOutput implements Finalizable {
     required int parameter,
     int amount = 1,
     bool deselect = true,
-  }) =>
-      _sendAll(MidiMessageBuilder.parameterNumberRelative(
-        channel: channel,
-        parameter: parameter,
-        registered: false,
-        increment: false,
-        amount: amount,
-        deselect: deselect,
-      ));
+  }) => _sendAll(
+    MidiMessageBuilder.parameterNumberRelative(
+      channel: channel,
+      parameter: parameter,
+      registered: false,
+      increment: false,
+      amount: amount,
+      deselect: deselect,
+    ),
+  );
 
   /// Sends a SysEx message.
   ///
@@ -1590,17 +1648,20 @@ class MidiOutput implements Finalizable {
 
   /// Sends Channel Aftertouch (Channel Pressure).
   void sendAftertouch({required int channel, required int pressure}) =>
-      send(MidiMessageBuilder.aftertouch(
-          channel: channel, pressure: pressure));
+      send(MidiMessageBuilder.aftertouch(channel: channel, pressure: pressure));
 
   /// Sends Polyphonic Aftertouch (Key Pressure).
   void sendPolyAftertouch({
     required int channel,
     required int note,
     required int pressure,
-  }) =>
-      send(MidiMessageBuilder.polyAftertouch(
-          channel: channel, note: note, pressure: pressure));
+  }) => send(
+    MidiMessageBuilder.polyAftertouch(
+      channel: channel,
+      note: note,
+      pressure: pressure,
+    ),
+  );
 
   /// Closes the output connection and releases resources.
   void dispose() {
@@ -1791,8 +1852,8 @@ class LibremidiFlutter {
   // everything is released.
   static int _generation = 0;
 
-  static StateError _disposedWhileOpening() => StateError(
-      'LibremidiFlutter was disposed while the port was opening');
+  static StateError _disposedWhileOpening() =>
+      StateError('LibremidiFlutter was disposed while the port was opening');
 
   LibremidiFlutter._();
 
