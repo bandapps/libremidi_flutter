@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+
+### Fixed
+
+- Windows builds failed with recent MSVC toolsets (14.52 and later): `error C2065: 'T': undeclared identifier` in `system_error2.hpp`.
+
 ## 0.9.0
 
 ### Fixed
