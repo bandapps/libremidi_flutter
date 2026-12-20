@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart' show malloc;
 
-import 'package:flutter/material.dart' hide Size;
+import 'package:flutter/widgets.dart' hide Size;
 import 'package:libremidi_flutter/libremidi_flutter.dart';
 
 // Release-build harness for libremidi_flutter on Android. Results go to
@@ -535,6 +535,11 @@ Future<void> run() async {
 }
 
 void main() {
-  runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('harness')))));
+  runApp(
+    const Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(child: Text('harness')),
+    ),
+  );
   run();
 }
