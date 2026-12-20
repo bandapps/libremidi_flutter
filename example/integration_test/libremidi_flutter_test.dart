@@ -818,8 +818,12 @@ void main() {
         final inputF = LibremidiFlutter.openInputAsync(inPort!);
         final outputF = LibremidiFlutter.openOutputAsync(outPort!);
         LibremidiFlutter.dispose();
-        await expectLater(inputF, throwsStateError);
-        await expectLater(outputF, throwsStateError);
+        // Both at once: either open may fail first, and an error nobody is
+        // listening for yet would fail the test.
+        await Future.wait([
+          expectLater(inputF, throwsStateError),
+          expectLater(outputF, throwsStateError),
+        ]);
       });
       expect(LibremidiFlutter.openInputCount, 0);
       expect(LibremidiFlutter.openOutputCount, 0);
