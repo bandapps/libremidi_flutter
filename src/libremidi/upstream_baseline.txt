@@ -31,6 +31,7 @@ ae9cec11220ab2ea  backends/android/midi_in.hpp
 f9cbe060e5e37df3  backends/winmidi/observer.hpp
 6a220e3829d739ce  backends/winuwp/observer.hpp
 837b6a50df1091b5  cmidi2.hpp
+a16eaf7c89f2618f  system_error2.hpp
 
 # Ours, no upstream counterpart: a MIDI 1.0 byte-stream parser for the Android
 # input, which libremidi has no equivalent for. It lives here only because it
